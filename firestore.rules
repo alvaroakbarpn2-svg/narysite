@@ -7,11 +7,22 @@ service cloud.firestore {
       allow get: if true;
       allow update: if request.auth.uid == uid
         && request.resource.data.username == resource.data.username
-        && request.resource.data.keys().hasOnly(['username','name','bio','photo','links','socials','theme','bg','button','font'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','bio','photo','links','socials','theme','bg','button','font','shape','hideBrand','collect'])
         && request.resource.data.name.size() <= 60
         && request.resource.data.bio.size() <= 200
         && request.resource.data.photo.size() <= 200000
         && request.resource.data.links.size() <= 30;
+    }
+    match /stats/{uid}/items/{item} {
+      allow read: if request.auth.uid == uid;
+      allow create: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
+      allow update: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
+    }
+    match /subscribers/{uid}/items/{email} {
+      allow read: if request.auth.uid == uid;
+      allow create: if get(/databases/$(db)/documents/profiles/$(uid)).data.collect == true
+        && request.resource.data.keys().hasOnly(['email','at'])
+        && request.resource.data.email == email && email.size() <= 120 && email.matches('.+@.+[.].+');
     }
     // codes dan limits hanya bisa diakses server (Admin SDK).
   }

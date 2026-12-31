@@ -22,10 +22,10 @@ export async function signIn(action: 'login' | 'register', data: Record<string, 
   const { token } = await api(action, data);
   await signInWithCustomToken(auth, token!);
 }
-export async function profileByName(username: string): Promise<Profile | null> {
+export async function profileByName(username: string): Promise<(Profile & { uid: string }) | null> {
   if (!db) throw new Error('Firebase belum dikonfigurasi.');
   const name = await getDoc(doc(db, 'usernames', username.toLowerCase()));
   if (!name.exists()) return null;
   const p = await getDoc(doc(db, 'profiles', name.data().uid));
-  return p.exists() ? (p.data() as Profile) : null;
+  return p.exists() ? { ...(p.data() as Profile), uid: name.data().uid } : null;
 }

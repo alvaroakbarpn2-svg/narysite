@@ -1,7 +1,7 @@
 export type SocialKey = 'instagram' | 'tiktok' | 'youtube' | 'whatsapp' | 'discord' | 'telegram';
-export interface LinkItem { id: string; title: string; url: string }
+export interface LinkItem { id: string; title: string; url: string; hidden?: boolean; featured?: boolean; type?: 'link' | 'header' | 'faq' | 'map' | 'embed' | 'promo' | 'event' | 'quote'; date?: string; sensitive?: boolean; redirect?: boolean; start?: string; end?: string }
 export interface Profile {
   username: string; name: string; bio: string; photo: string;
   links: LinkItem[]; socials: Partial<Record<SocialKey, string>>;
-  theme: 'aurora' | 'snow' | 'night' | 'custom'; bg: string; button: string; font: string;
+  theme: string; shape?: 'pill' | 'round' | 'square' | 'outline'; pro?: boolean; hideBrand?: boolean; collect?: boolean; bg: string; button: string; font: string;
 }

@@ -26,7 +26,7 @@ export default function Register({ user }: { user: User | null }) {
     try { await signIn('register', f); } catch (err) { setMsg((err as Error).message); setBusy(false); }
   };
   return (
-    <form className="glass mx-auto my-8 grid max-w-sm gap-3 p-6 max-sm:mx-3" onSubmit={submit}>
+    <form className="glass mx-auto my-8 grid max-w-sm gap-3 p-6 w-[calc(100%-1.5rem)]" onSubmit={submit}>
       <h1 className="text-2xl font-bold">Daftar</h1>
       {input('username', 'Username')}
       {f.username && !nameOk && <small>3 sampai 20 karakter: huruf kecil, angka, atau garis bawah.</small>}
