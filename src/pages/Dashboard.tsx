@@ -7,7 +7,7 @@ import { ArrowDown, ArrowUp, BarChart3, Check, ChevronRight, Contact, Download, 
 import { api, auth, db } from '../services/firebase';
 import ProfileView, { share, SOCIALS } from '../components/ProfileView';
 import Card from '../components/Card';
-import { TEMPLATES } from '../services/templates';
+import TemplateStore from '../components/TemplateStore';
 import { readStats } from '../services/stats';
 import { downloadQr, exportEmails } from '../services/tools';
 import { readImage } from '../services/image';
@@ -90,9 +90,9 @@ export default function Dashboard({ user, loading }: { user: User | null; loadin
       </header>
       <div className={`mx-auto max-w-sm px-3 ${tool ? 'pb-[45vh]' : ''}`}><ProfileView p={p} /></div>
       {tool && (
-        <section className="glass sheet fixed inset-x-0 bottom-0 z-40 mx-auto grid max-h-[50vh] max-w-lg gap-3 overflow-y-auto !bg-white/85 p-4 text-sm">
+        <section className={`glass sheet fixed inset-x-0 bottom-0 z-40 mx-auto grid ${tool === 'tema' ? 'max-h-[85vh]' : 'max-h-[50vh]'} max-w-lg gap-3 overflow-y-auto !bg-white/85 p-4 text-sm`}>
           <div className="flex items-center justify-between"><b className="mx-auto capitalize">{tool}</b><button aria-label="Selesai" className={gray} onClick={() => setTool('')}><Check size={18} /></button></div>
-          {tool === 'tema' && <div className="flex gap-3 overflow-x-auto p-1">{TEMPLATES.map((t) => <Tile key={t.id} label={t.label + (t.pro ? ' (Pro)' : '')} on={p.theme === t.id} off={t.pro && !p.pro} bg={t.bg} onClick={() => set({ theme: t.id, button: t.button, font: t.font, shape: t.shape, wallpaper: 'template' })}><span className="h-3 w-12 rounded-full" style={{ background: t.button }} /></Tile>)}</div>}
+          {tool === 'tema' && <TemplateStore p={p} set={set} />}
           {tool === 'header' && <><div className="flex gap-3 overflow-x-auto p-1">{(['klasik', 'hero', 'banner'] as const).map((h) => <Tile key={h} label={h} on={(p.header ?? 'klasik') === h} onClick={() => set({ header: h })}><span className={h === 'klasik' ? 'size-9 rounded-full bg-[#a78bfa]' : h === 'hero' ? 'h-16 w-14 rounded-lg bg-[#a78bfa]' : 'h-7 w-16 rounded-md bg-[#a78bfa]'} /></Tile>)}</div>{photo}</>}
           {tool === 'wallpaper' && <>
             <div className="flex gap-3 overflow-x-auto p-1">{([['template', 'Tema', '#e4d9ff'], ['gradient', 'Gradasi', `linear-gradient(${p.bg},#201a45)`], ['blur', 'Buram', '#b9b4cc'], ['pattern', 'Pola', 'repeating-linear-gradient(90deg,#ddd 0 1px,#f5f5f5 1px 14px)'], ['image', 'Gambar', '#d6d3d1']] as const).map(([id, label, bg]) => <Tile key={id} label={label} bg={bg} on={(p.wallpaper ?? 'template') === id} onClick={() => set({ wallpaper: id })} />)}</div>

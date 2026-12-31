@@ -25,3 +25,27 @@ input[type=checkbox]{accent-color:#5a48e8}
 .switch::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#fff,#e9e4ff);box-shadow:0 2px 6px rgba(40,20,100,.3);transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
 .switch[aria-checked=true]{background:#5a48e8}
 .switch[aria-checked=true]::after{transform:translateX(20px)}
+
+.p-links.grid>:nth-child(3n),.p-links.grid>:not(a),.p-links.grid>:last-child:nth-child(3n+1){grid-column:1/-1}
+.skin-elegan .p-name,.skin-garis .p-name{letter-spacing:.08em;text-transform:uppercase}
+.skin-elegan .p-link{text-transform:uppercase;letter-spacing:.15em;font-size:.8rem}
+.skin-soft .p-link,.skin-soft .p-bio{background:#e6e9f2!important;color:#3b3f63!important;box-shadow:6px 6px 14px #b8bccd,-6px -6px 14px #fff!important;border-radius:20px!important;padding:.9rem}
+.skin-piksel{font-size:.7rem}
+.skin-piksel .p-name{font-size:1rem;border:3px solid #84cc4a;padding:.6rem}
+.skin-piksel .p-link,.skin-piksel .p-avatar{border-radius:0!important;box-shadow:4px 4px 0 #000!important;color:#101522!important}
+.skin-neon .p-bio,.skin-glitch .p-bio,.skin-emas .p-bio,.skin-gacha .p-bio,.skin-panggung .p-bio,.skin-pahlawan .p-bio{width:100%;padding:.9rem;border:1px solid currentColor;border-radius:14px;background:#0006}
+.skin-neon .p-link{background:#0a0820cc!important;color:#7ff6ff!important;border:2px solid #00e5ff!important;box-shadow:0 0 14px #00e5ff99,inset 0 0 10px #00e5ff44!important}
+.skin-neon .p-avatar{box-shadow:0 0 24px #ff2bd6;border-color:#ff2bd6}
+.skin-brutal .p-link,.skin-brutal .p-bio,.skin-brutal .p-avatar{border:3px solid #111!important;border-radius:0!important;box-shadow:5px 5px 0 #111!important}
+.skin-brutal .p-bio{background:#fff;padding:.9rem;width:100%}
+.skin-brutal .p-name{background:#111;color:#fff;padding:.2rem .8rem;text-transform:uppercase}
+.skin-clay .p-link,.skin-clay .p-bio{background:#fff!important;border-radius:24px!important;box-shadow:inset -4px -6px 10px #f3b7a755,0 10px 20px #e8a08f55!important;color:#6b3a4a!important;padding:.9rem}
+.skin-glitch .p-name{text-shadow:2px 0 #00f0ff,-2px 0 #ff2e88;animation:glitch 2.5s steps(2) infinite;text-transform:uppercase}
+@keyframes glitch{92%{transform:translateX(3px) skewX(8deg)}96%{transform:translateX(-3px)}}
+.skin-emas .p-link{background:#1d180dcc!important;color:#f2d58a!important;border:1px solid #d8b25a!important}
+.skin-emas .p-name{color:#f2d58a}.skin-emas .p-avatar{border-color:#d8b25a}
+.skin-gacha .p-name,.skin-panggung .p-name,.skin-pahlawan .p-name{font-size:2.8rem;letter-spacing:.06em;line-height:1;text-shadow:0 4px 18px #000}
+.skin-gacha .p-link{color:#241352!important;box-shadow:0 0 18px #ffd84d88!important}
+.skin-panggung .p-link{box-shadow:0 0 20px #ff4fbfaa!important;color:#fff!important}
+.skin-pahlawan .p-link{clip-path:polygon(8% 0,100% 0,92% 100%,0 100%);text-transform:uppercase}
+@media (prefers-reduced-motion:reduce){.skin-glitch .p-name{animation:none}}
