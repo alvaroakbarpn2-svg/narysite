@@ -1,4 +1,5 @@
 import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react';
+import gsap from 'gsap';
 import { Navigate } from 'react-router-dom';
 import { signOut, type User } from 'firebase/auth';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
@@ -10,13 +11,14 @@ import { TEMPLATES } from '../services/templates';
 import { readStats } from '../services/stats';
 import { downloadQr, exportEmails } from '../services/tools';
 import { readImage } from '../services/image';
+import { useAnim } from '../animations';
 import type { LinkItem, Profile, SocialKey } from '../types';
 
 const TYPES = { link: ['Link', 'https://...'], header: ['Judul koleksi', ''], embed: ['Video/musik', 'Link YouTube atau Spotify'], faq: ['FAQ', 'Jawaban'], map: ['Peta', 'Alamat lokasi'], promo: ['Kode promo', 'Kode'], event: ['Acara', 'Link tiket/info'], quote: ['Ulasan', 'Isi ulasan'] } as const;
 const TOOLS = [['tema', 'Tema', LayoutGrid], ['header', 'Header', UserIcon], ['wallpaper', 'Wallpaper', Image], ['teks', 'Teks', Type], ['tombol', 'Tombol', RectangleHorizontal], ['warna', 'Warna', Palette], ['footer', 'Footer', PanelBottom]] as const;
-const input = 'w-full rounded-xl bg-[#f1f0ee] px-3 py-2.5 text-sm';
-const gray = 'btn bg-[#eceae7] text-sm';
-const box = 'rounded-3xl bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,.08)]';
+const input = 'field text-sm';
+const gray = 'btn glass text-sm';
+const box = 'glass p-4';
 
 const Tile = ({ label, on, off, onClick, bg, children }: { label: string; on: boolean; off?: boolean; onClick: () => void; bg?: string; children?: ReactNode }) => (
   <button disabled={off} aria-pressed={on} onClick={onClick} className="grid w-20 shrink-0 gap-1 text-center text-xs disabled:opacity-40">
@@ -37,6 +39,7 @@ export default function Dashboard({ user, loading }: { user: User | null; loadin
     readStats(user.uid).then(setStats).catch(() => {});
     getDoc(doc(db, 'profiles', user.uid)).then((s) => { const d = s.data() as Profile | undefined; if (d) { setP(d); setName(d.username); } else setMsg('Profil tidak ditemukan.'); }).catch(() => setMsg('Gagal memuat profil.'));
   }, [user]);
+  const content = useAnim<HTMLDivElement>((el) => { gsap.from(el.children, { y: 24, opacity: 0, scale: 0.97, duration: 0.45, stagger: 0.06, ease: 'back.out(1.4)', clearProps: 'all' }); }, `${tab}-${!!p}`);
   if (!loading && !user) return <Navigate to="/masuk" replace />;
   if (!p || !user) return <p className="p-10 text-center">{msg || 'Memuat...'}</p>;
 
@@ -67,14 +70,14 @@ export default function Dashboard({ user, loading }: { user: User | null; loadin
   const photo = <label>Foto profil<input type="file" accept="image/*" className={input} onChange={(e) => pick(e, 600, 1, (v) => set({ photo: v }))} /></label>;
 
   if (tab === 'desain') return (
-    <main className="min-h-screen bg-white pb-28">
-      <header className="sticky top-0 z-20 flex items-center gap-3 bg-white p-3">
+    <main className="aurora min-h-screen pb-28">
+      <header className="glass sticky top-2 z-20 mx-2 mb-3 flex items-center gap-3 p-3">
         <button aria-label="Tutup" onClick={() => { setTool(''); setTab('link'); }}><X /></button><b>Desain</b>
         <span role="status" className="mr-auto truncate text-xs">{msg}</span>{publish}
       </header>
       <div className={`mx-auto max-w-sm px-3 ${tool ? 'pb-[45vh]' : ''}`}><ProfileView p={p} /></div>
       {tool && (
-        <section className="fixed inset-x-0 bottom-0 z-40 mx-auto grid max-h-[50vh] max-w-lg gap-3 overflow-y-auto rounded-t-3xl bg-white p-4 text-sm shadow-[0_-4px_24px_rgba(0,0,0,.18)]">
+        <section className="glass sheet fixed inset-x-0 bottom-0 z-40 mx-auto grid max-h-[50vh] max-w-lg gap-3 overflow-y-auto !bg-white/85 p-4 text-sm">
           <div className="flex items-center justify-between"><b className="mx-auto capitalize">{tool}</b><button aria-label="Selesai" className={gray} onClick={() => setTool('')}><Check size={18} /></button></div>
           {tool === 'tema' && <div className="flex gap-3 overflow-x-auto p-1">{TEMPLATES.map((t) => <Tile key={t.id} label={t.label + (t.pro ? ' (Pro)' : '')} on={p.theme === t.id} off={t.pro && !p.pro} bg={t.bg} onClick={() => set({ theme: t.id, button: t.button, font: t.font, shape: t.shape, wallpaper: 'template' })}><span className="h-3 w-12 rounded-full" style={{ background: t.button }} /></Tile>)}</div>}
           {tool === 'header' && <><div className="flex gap-3 overflow-x-auto p-1">{(['klasik', 'hero', 'banner'] as const).map((h) => <Tile key={h} label={h} on={(p.header ?? 'klasik') === h} onClick={() => set({ header: h })}><span className={h === 'klasik' ? 'size-9 rounded-full bg-[#a78bfa]' : h === 'hero' ? 'h-16 w-14 rounded-lg bg-[#a78bfa]' : 'h-7 w-16 rounded-md bg-[#a78bfa]'} /></Tile>)}</div>{photo}</>}
@@ -92,8 +95,8 @@ export default function Dashboard({ user, loading }: { user: User | null; loadin
           {tool === 'footer' && <label><input type="checkbox" disabled={!p.pro} checked={!(p.pro && p.hideBrand)} onChange={(e) => set({ hideBrand: !e.target.checked })} /> Footer Nàrysite {!p.pro && '(matikan dengan Pro)'}</label>}
         </section>
       )}
-      <nav aria-label="Alat desain" className="fixed inset-x-0 bottom-0 z-30 flex justify-start gap-1 overflow-x-auto border-t bg-white p-2 sm:justify-center">
-        {TOOLS.map(([id, label, Icon]) => <button key={id} onClick={() => setTool(id)} className="grid w-16 shrink-0 justify-items-center gap-1 text-[11px]"><span className="rounded-xl bg-[#f1f0ee] p-3"><Icon size={20} /></span>{label}</button>)}
+      <nav aria-label="Alat desain" className="glass fixed inset-x-2 bottom-2 z-30 flex justify-start gap-1 overflow-x-auto p-2 sm:justify-center">
+        {TOOLS.map(([id, label, Icon]) => <button key={id} onClick={() => setTool(id)} className="press grid w-16 shrink-0 justify-items-center gap-1 text-[11px]"><span className={`rounded-2xl p-3 ${tool === id ? 'bg-[#5a48e8] text-white' : 'bg-white/60'}`}><Icon size={20} /></span>{label}</button>)}
       </nav>
     </main>
   );
@@ -105,15 +108,16 @@ export default function Dashboard({ user, loading }: { user: User | null; loadin
   const summary = <div className="grid grid-cols-3 gap-2 text-center">{[['Kunjungan', stats.view ?? 0], ['Klik', clicks], ['Rasio klik', `${stats.view ? Math.round((clicks / stats.view) * 100) : 0}%`]].map(([k, v]) => <div key={k} className={box}><b className="text-xl">{v}</b><p className="text-xs">{k}</p></div>)}</div>;
 
   return (
-    <main className="min-h-screen bg-[#fafaf8] pb-28 text-[#111]">
-      <div className="mx-auto grid max-w-lg gap-4 p-4">
-        <header className="flex items-center gap-2">
+    <main className="aurora min-h-screen pb-28">
+      <div className="mx-auto grid max-w-lg gap-4 p-3">
+        <header className="glass sticky top-2 z-20 flex items-center gap-2 p-2">
           {p.photo ? <img src={p.photo} alt="" className="size-10 rounded-full" /> : <UserIcon />}
           <span className="mr-auto">{upgrade}</span>
           <button aria-label="Bagikan" className={gray} onClick={() => share(p.username)}><Share2 size={18} /></button>{publish}
         </header>
         <p role="status" className="text-center text-xs">{msg}</p>
 
+        <div ref={content} key={tab} className="grid gap-4">
         {tab === 'link' && <>
           <div><h1 className="text-3xl font-bold">{p.name}</h1><a className="break-all text-sm" href={`/${p.username}`} target="_blank">{location.host}/{p.username}</a></div>
           <div className="flex gap-2"><button className={gray} onClick={() => add('header')}><LayoutGrid size={16} />Tambah koleksi</button><button className="btn flex-1 bg-black text-sm text-white" onClick={() => add('link')}><Plus size={16} />Tambah</button></div>
@@ -163,9 +167,10 @@ export default function Dashboard({ user, loading }: { user: User | null; loadin
           <details className={box}><summary className="flex gap-3"><Contact />Kartu nama<ChevronRight className="ml-auto" /></summary><div className="mt-3"><Card name={p.name} username={p.username} /></div></details>
           <button className={`${box} flex gap-3`} onClick={() => downloadQr(p.username)}><QrCode />Unduh kode QR</button>
           <button className={`${box} flex gap-3`} onClick={() => signOut(auth!)}><LogOut />Keluar</button></>}
+        </div>
       </div>
-      <nav aria-label="Menu" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-white py-2 text-[11px]">
-        {([['link', 'Halamanku', LayoutGrid], ['desain', 'Desain', Palette], ['audiens', 'Audiens', Users], ['statistik', 'Analitik', BarChart3], ['lainnya', 'Lainnya', Menu]] as const).map(([id, label, Icon]) => <button key={id} aria-current={tab === id} onClick={() => setTab(id)} className={`grid justify-items-center gap-1 ${tab === id ? 'text-[#7c3aed]' : ''}`}><Icon size={22} />{label}</button>)}
+      <nav aria-label="Menu" className="glass fixed inset-x-2 bottom-2 z-30 mx-auto grid max-w-lg grid-cols-5 p-1 text-[11px]">
+        {([['link', 'Halamanku', LayoutGrid], ['desain', 'Desain', Palette], ['audiens', 'Audiens', Users], ['statistik', 'Analitik', BarChart3], ['lainnya', 'Lainnya', Menu]] as const).map(([id, label, Icon]) => <button key={id} aria-current={tab === id} onClick={() => setTab(id)} className={`press grid justify-items-center gap-1 rounded-3xl py-2 ${tab === id ? 'bg-[#5a48e8] text-white shadow-lg' : ''}`}><Icon size={22} />{label}</button>)}
       </nav>
     </main>
   );

@@ -10,3 +10,12 @@ body{font-family:Poppins,system-ui,sans-serif;color:#201a45;min-height:100vh;bac
 .spot{position:relative;overflow:hidden}
 .spot::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(220px at var(--x) var(--y),rgba(140,110,255,.25),transparent)}
 .spot:hover::after{opacity:1}
+
+.aurora{position:relative;isolation:isolate}
+.aurora::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;background:radial-gradient(at 25% 25%,#c4b5fd,transparent 40%),radial-gradient(at 75% 30%,#a5d8ff,transparent 40%),radial-gradient(at 40% 75%,#f5c2ff,transparent 42%),radial-gradient(at 80% 80%,#a7f3e0,transparent 35%),#f7f5ff;animation:drift 16s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(8%,-6%,0) rotate(8deg) scale(1.08)}}
+@keyframes rise{from{transform:translateY(100%)}}
+.sheet{animation:rise .35s cubic-bezier(.2,.9,.3,1)}
+.btn,.press{transition:transform .2s,box-shadow .2s,background-color .2s}
+.btn:active:not(:disabled),.press:active:not(:disabled){transform:scale(.94)}
+@media (prefers-reduced-motion:reduce){.aurora::before,.sheet{animation:none}.btn,.press{transition:none}}
