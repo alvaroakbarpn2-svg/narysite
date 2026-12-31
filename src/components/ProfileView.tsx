@@ -1,4 +1,4 @@
-import { Share2, UserRound } from 'lucide-react';
+import { BadgeCheck, Share2, UserRound } from 'lucide-react';
 import { SiDiscord, SiInstagram, SiTelegram, SiTiktok, SiWhatsapp, SiYoutube } from 'react-icons/si';
 import type { IconType } from 'react-icons';
 import Block, { embedUrl } from './Block';
@@ -47,7 +47,7 @@ export default function ProfileView({ p, full, onClick }: { p: Profile; full?: b
          {layout === 'hero' ? <img src={p.photo} alt={p.name} className="-mt-20 aspect-square w-[calc(100%+2rem)] max-w-none object-cover pointer-events-none [mask-image:linear-gradient(#000_65%,transparent)]" />
           : layout === 'banner' ? <div className="mb-10 h-32 w-full rounded-3xl bg-cover bg-center" style={{ backgroundImage: `url(${p.photo})` }}><img src={p.photo} alt={p.name} className="mx-auto mt-20 size-24 rounded-full border-4 border-white" /></div>
           : p.photo ? <img src={p.photo} alt={p.name} className="size-24 rounded-full border-4 border-white object-cover" /> : <div className="glass flex size-24 items-center justify-center !rounded-full text-[#5a48e8]"><UserRound size={40} /></div>}
-        <h1 className="break-words text-2xl font-bold">{p.name}</h1>
+        <h1 className="break-words text-2xl font-bold">{p.name}{p.verified && <BadgeCheck className="ml-1 inline text-[#3b82f6]" aria-label="Terverifikasi" />}</h1>
         <p className="max-w-full whitespace-pre-line break-words">{p.bio}</p>
         <div className="flex flex-wrap justify-center gap-3">
           {(Object.keys(SOCIALS) as SocialKey[]).filter((k) => p.socials[k]).map((k) => { const [label, Icon, color] = SOCIALS[k]; return <a key={k} href={safe(p.socials[k]!)} target="_blank" rel="noopener noreferrer" aria-label={label} className="glass !rounded-full p-3"><Icon size={20} color={color} /></a>; })}

@@ -27,5 +27,7 @@ export async function profileByName(username: string): Promise<(Profile & { uid:
   const name = await getDoc(doc(db, 'usernames', username.toLowerCase()));
   if (!name.exists()) return null;
   const p = await getDoc(doc(db, 'profiles', name.data().uid));
-  return p.exists() ? { ...(p.data() as Profile), uid: name.data().uid } : null;
+  if (!p.exists()) return null;
+  const d = p.data() as Profile;
+  return { ...d, pro: !!d.pro && (!d.proUntil || d.proUntil > Date.now()), uid: name.data().uid };
 }

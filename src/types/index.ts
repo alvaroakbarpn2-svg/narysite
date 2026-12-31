@@ -3,5 +3,5 @@ export interface LinkItem { id: string; title: string; url: string; hidden?: boo
 export interface Profile {
   username: string; name: string; bio: string; photo: string;
   links: LinkItem[]; socials: Partial<Record<SocialKey, string>>;
-  theme: string; shape?: 'pill' | 'round' | 'square' | 'outline'; pro?: boolean; hideBrand?: boolean; collect?: boolean; header?: 'klasik' | 'hero' | 'banner'; wallpaper?: 'template' | 'gradient' | 'blur' | 'pattern' | 'image'; pattern?: 'grid' | 'dots' | 'stripes'; wallImage?: string; bg: string; button: string; font: string;
+  theme: string; shape?: 'pill' | 'round' | 'square' | 'outline'; pro?: boolean; hideBrand?: boolean; collect?: boolean; verified?: boolean; banned?: boolean; proUntil?: number; header?: 'klasik' | 'hero' | 'banner'; wallpaper?: 'template' | 'gradient' | 'blur' | 'pattern' | 'image'; pattern?: 'grid' | 'dots' | 'stripes'; wallImage?: string; bg: string; button: string; font: string;
 }

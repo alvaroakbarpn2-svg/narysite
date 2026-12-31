@@ -54,6 +54,9 @@ export default async function handler(req: Req, res: Res) {
 
     if (action === 'register') {
       checkName(username);
+      const site = (await db.doc('config/site').get()).data();
+      if (site?.closed) throw new Fail('Pendaftaran sedang ditutup.');
+      if (String(site?.blocked ?? '').split(',').map((x) => x.trim()).includes(username)) throw new Fail('Username tidak tersedia.');
       if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) throw new Fail('Password minimal 8 karakter, berisi huruf dan angka.');
       const nameRef = db.doc(`usernames/${username}`);
       if ((await nameRef.get()).exists) throw new Fail('Username sudah dipakai.');
@@ -91,6 +94,8 @@ export default async function handler(req: Req, res: Res) {
     if (action === 'rename') {
       const { uid } = await auth.verifyIdToken(String(b.idToken));
       checkName(username);
+      const blocked = String((await db.doc('config/site').get()).data()?.blocked ?? '').split(',').map((x) => x.trim());
+      if (blocked.includes(username)) throw new Fail('Username tidak tersedia.');
       await db.runTransaction(async (t) => {
         const ref = db.doc(`profiles/${uid}`), next = db.doc(`usernames/${username}`);
         const [p, n] = [await t.get(ref), await t.get(next)];
@@ -99,6 +104,24 @@ export default async function handler(req: Req, res: Res) {
         t.create(next, { uid });
         t.update(ref, { username });
       });
+      return res.status(200).json({ ok: true });
+    }
+    if (action === 'google') {
+      const t = await auth.verifyIdToken(String(b.idToken));
+      if (t.firebase.sign_in_provider !== 'google.com' || !t.email_verified || !t.email) throw new Fail('Login Google tidak valid.');
+      const ref = db.doc(`profiles/${t.uid}`);
+      if ((await ref.get()).exists) return res.status(200).json({ ok: true });
+      const site = (await db.doc('config/site').get()).data();
+      if (site?.closed) { await auth.deleteUser(t.uid); throw new Fail('Pendaftaran sedang ditutup.'); }
+      const blocked = [...RESERVED, ...String(site?.blocked ?? '').split(',').map((x) => x.trim())];
+      const base = t.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 15) || 'user';
+      let name = base;
+      for (let i = 0; i < 5 && (name.length < 3 || blocked.includes(name) || (await db.doc(`usernames/${name}`).get()).exists); i++) name = base + randomInt(100, 100_000);
+      await db.batch()
+        .create(db.doc(`usernames/${name}`), { uid: t.uid })
+        .create(ref, { username: name, name: String(t.name ?? name).slice(0, 60), bio: '', photo: '', links: [], socials: {}, theme: 'aurora', bg: '#ede9fe', button: '#6d5dfc', font: 'Poppins' })
+        .set(db.doc(`users/${t.uid}`), { email: t.email, createdAt: Date.now() })
+        .commit();
       return res.status(200).json({ ok: true });
     }
     throw new Fail('Aksi tidak dikenal.');

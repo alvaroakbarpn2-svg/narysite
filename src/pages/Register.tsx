@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import type { User } from 'firebase/auth';
+import GoogleButton from '../components/GoogleButton';
 import { api, signIn } from '../services/firebase';
 
 export default function Register({ user }: { user: User | null }) {
@@ -28,6 +29,8 @@ export default function Register({ user }: { user: User | null }) {
   return (
     <form className="glass mx-auto my-8 grid max-w-sm gap-3 p-6 w-[calc(100%-1.5rem)]" onSubmit={submit}>
       <h1 className="text-2xl font-bold">Daftar</h1>
+      <GoogleButton />
+      <p className="text-center text-xs">atau daftar pakai email</p>
       {input('username', 'Username')}
       {f.username && !nameOk && <small>3 sampai 20 karakter: huruf kecil, angka, atau garis bawah.</small>}
       {input('email', 'Alamat Email', 'email')}

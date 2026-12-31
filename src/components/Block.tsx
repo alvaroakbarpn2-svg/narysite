@@ -9,7 +9,7 @@ export function embedUrl(u: string) {
 const card = 'glass w-full break-words p-4 text-[#201a45]';
 
 export default function Block({ l, onClick }: { l: LinkItem; onClick: () => void }) {
-  if (l.type === 'header') return <h2 className="mt-2 text-lg font-bold">{l.title}</h2>;
+  if (l.type === 'header') return <div className="mt-2 grid w-full gap-2">{l.thumb && <img src={l.thumb} alt="" className="aspect-video w-full rounded-3xl object-cover" />}<h2 className="text-lg font-bold">{l.title}</h2></div>;
   if (l.type === 'faq') return <details className={card} onToggle={(e) => e.currentTarget.open && onClick()}><summary className="cursor-pointer font-medium">{l.title}</summary><p className="mt-2 whitespace-pre-line">{l.url}</p></details>;
   if (l.type === 'quote') return <blockquote className={card}>“{l.url}”<footer className="mt-1 text-sm font-medium">{l.title}</footer></blockquote>;
   if (l.type === 'promo') return <button className={card} onClick={() => { onClick(); navigator.clipboard.writeText(l.url).then(() => alert('Kode disalin.'), () => alert(l.url)); }}>{l.title}<br /><b>{l.url}</b><br /><small>Ketuk untuk menyalin</small></button>;

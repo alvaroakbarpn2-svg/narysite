@@ -25,6 +25,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['email','at'])
         && request.resource.data.email == email && email.size() <= 120 && email.matches('.+@.+[.].+');
     }
+    match /config/site { allow get: if true; }
     // codes dan limits hanya bisa diakses server (Admin SDK).
   }
 }
