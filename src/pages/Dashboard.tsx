@@ -1,21 +1,36 @@
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
 import { signOut, type User } from 'firebase/auth';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
-import { ArrowDown, ArrowUp, Copy, LogOut, Plus, Share2, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, BarChart3, Check, ChevronRight, Contact, Download, Image, LayoutGrid, LogOut, Menu, Palette, PanelBottom, Plus, QrCode, RectangleHorizontal, Share2, Trash2, Type, User as UserIcon, Users, X } from 'lucide-react';
 import { api, auth, db } from '../services/firebase';
 import ProfileView, { share, SOCIALS } from '../components/ProfileView';
+import Card from '../components/Card';
 import { TEMPLATES } from '../services/templates';
 import { readStats } from '../services/stats';
 import { downloadQr, exportEmails } from '../services/tools';
+import { readImage } from '../services/image';
 import type { LinkItem, Profile, SocialKey } from '../types';
 
-const TYPES = { link: ['Link', 'https://...'], header: ['Judul kelompok', ''], embed: ['Video/musik', 'Link YouTube atau Spotify'], faq: ['FAQ', 'Jawaban'], map: ['Peta', 'Alamat lokasi'], promo: ['Kode promo', 'Kode'], event: ['Acara', 'Link tiket/info'], quote: ['Ulasan', 'Isi ulasan'] } as const;
+const TYPES = { link: ['Link', 'https://...'], header: ['Judul koleksi', ''], embed: ['Video/musik', 'Link YouTube atau Spotify'], faq: ['FAQ', 'Jawaban'], map: ['Peta', 'Alamat lokasi'], promo: ['Kode promo', 'Kode'], event: ['Acara', 'Link tiket/info'], quote: ['Ulasan', 'Isi ulasan'] } as const;
+const TOOLS = [['tema', 'Tema', LayoutGrid], ['header', 'Header', UserIcon], ['wallpaper', 'Wallpaper', Image], ['teks', 'Teks', Type], ['tombol', 'Tombol', RectangleHorizontal], ['warna', 'Warna', Palette], ['footer', 'Footer', PanelBottom]] as const;
+const input = 'w-full rounded-xl bg-[#f1f0ee] px-3 py-2.5 text-sm';
+const gray = 'btn bg-[#eceae7] text-sm';
+const box = 'rounded-3xl bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,.08)]';
+
+const Tile = ({ label, on, off, onClick, bg, children }: { label: string; on: boolean; off?: boolean; onClick: () => void; bg?: string; children?: ReactNode }) => (
+  <button disabled={off} aria-pressed={on} onClick={onClick} className="grid w-20 shrink-0 gap-1 text-center text-xs disabled:opacity-40">
+    <span className={`flex h-20 items-center justify-center rounded-2xl ${on ? 'ring-2 ring-black' : 'ring-1 ring-black/10'}`} style={{ background: bg ?? '#f1f0ee' }}>{children}</span>{label}
+  </button>
+);
 
 export default function Dashboard({ user, loading }: { user: User | null; loading: boolean }) {
   const [p, setP] = useState<Profile | null>(null);
   const [name, setName] = useState('');
   const [msg, setMsg] = useState('');
+  const [tab, setTab] = useState('link');
+  const [tool, setTool] = useState('');
+  const [open, setOpen] = useState('');
   const [stats, setStats] = useState<Record<string, number>>({});
   useEffect(() => {
     if (!user || !db) return;
@@ -25,103 +40,133 @@ export default function Dashboard({ user, loading }: { user: User | null; loadin
   if (!loading && !user) return <Navigate to="/masuk" replace />;
   if (!p || !user) return <p className="p-10 text-center">{msg || 'Memuat...'}</p>;
 
-  const set = (patch: Partial<Profile>) => { setP({ ...p, ...patch }); setMsg('Ada perubahan yang belum disimpan.'); };
+  const set = (patch: Partial<Profile>) => { setP({ ...p, ...patch }); setMsg('Belum dipublikasikan'); };
   const setLink = (id: string, patch: Partial<LinkItem>) => set({ links: p.links.map((l) => (l.id === id ? { ...l, ...patch } : l)) });
   const move = (i: number, d: number) => { const links = [...p.links]; [links[i], links[i + d]] = [links[i + d], links[i]]; set({ links }); };
+  const add = (type: LinkItem['type']) => { const id = crypto.randomUUID(); set({ links: [{ id, title: '', url: '', type }, ...p.links] }); setOpen(id); };
   const save = async () => {
     setMsg('Menyimpan...');
     try {
       const { username, pro, ...data } = p;
       await updateDoc(doc(db!, 'profiles', user.uid), data);
       if (name !== username) { await api('rename', { username: name, idToken: await user.getIdToken() }); setP({ ...p, username: name }); }
-      setMsg('Tersimpan.');
+      setMsg('Dipublikasikan');
     } catch (e) { setMsg((e as Error).message); }
   };
-  const upload = async (e: ChangeEvent<HTMLInputElement>) => {
+  const pick = async (e: ChangeEvent<HTMLInputElement>, width: number, ratio: number, done: (data: string) => void) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const img = await createImageBitmap(file), c = document.createElement('canvas');
-      const s = Math.min(img.width, img.height);
-      c.width = c.height = 256;
-      c.getContext('2d')!.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 256, 256);
-      set({ photo: c.toDataURL('image/jpeg', 0.82) });
-    } catch { setMsg('Gambar tidak dapat dibaca.'); }
+    if (file) await readImage(file, width, ratio).then(done, () => setMsg('Gambar tidak dapat dibaca.'));
   };
-  const copy = () => navigator.clipboard.writeText(`${location.origin}/${p.username}`).then(() => setMsg('Link disalin.'), () => setMsg(`${location.origin}/${p.username}`));
+  const publish = <button className="btn bg-[#7c3aed] text-sm text-white" onClick={save}>Publikasikan</button>;
+  const colors = (
+    <>
+      <label className="flex justify-between">Warna latar<input type="color" value={p.bg} onChange={(e) => set({ bg: e.target.value, theme: 'custom' })} /></label>
+      <label className="flex justify-between">Warna tombol<input type="color" value={p.button} onChange={(e) => set({ button: e.target.value })} /></label>
+    </>
+  );
+  const photo = <label>Foto profil<input type="file" accept="image/*" className={input} onChange={(e) => pick(e, 600, 1, (v) => set({ photo: v }))} /></label>;
+
+  if (tab === 'desain') return (
+    <main className="min-h-screen bg-white pb-28">
+      <header className="sticky top-0 z-20 flex items-center gap-3 bg-white p-3">
+        <button aria-label="Tutup" onClick={() => { setTool(''); setTab('link'); }}><X /></button><b>Desain</b>
+        <span role="status" className="mr-auto truncate text-xs">{msg}</span>{publish}
+      </header>
+      <div className={`mx-auto max-w-sm px-3 ${tool ? 'pb-[45vh]' : ''}`}><ProfileView p={p} /></div>
+      {tool && (
+        <section className="fixed inset-x-0 bottom-0 z-40 mx-auto grid max-h-[50vh] max-w-lg gap-3 overflow-y-auto rounded-t-3xl bg-white p-4 text-sm shadow-[0_-4px_24px_rgba(0,0,0,.18)]">
+          <div className="flex items-center justify-between"><b className="mx-auto capitalize">{tool}</b><button aria-label="Selesai" className={gray} onClick={() => setTool('')}><Check size={18} /></button></div>
+          {tool === 'tema' && <div className="flex gap-3 overflow-x-auto p-1">{TEMPLATES.map((t) => <Tile key={t.id} label={t.label + (t.pro ? ' (Pro)' : '')} on={p.theme === t.id} off={t.pro && !p.pro} bg={t.bg} onClick={() => set({ theme: t.id, button: t.button, font: t.font, shape: t.shape, wallpaper: 'template' })}><span className="h-3 w-12 rounded-full" style={{ background: t.button }} /></Tile>)}</div>}
+          {tool === 'header' && <><div className="flex gap-3 overflow-x-auto p-1">{(['klasik', 'hero', 'banner'] as const).map((h) => <Tile key={h} label={h} on={(p.header ?? 'klasik') === h} onClick={() => set({ header: h })}><span className={h === 'klasik' ? 'size-9 rounded-full bg-[#a78bfa]' : h === 'hero' ? 'h-16 w-14 rounded-lg bg-[#a78bfa]' : 'h-7 w-16 rounded-md bg-[#a78bfa]'} /></Tile>)}</div>{photo}</>}
+          {tool === 'wallpaper' && <>
+            <div className="flex gap-3 overflow-x-auto p-1">{([['template', 'Tema', '#e4d9ff'], ['gradient', 'Gradasi', `linear-gradient(${p.bg},#201a45)`], ['blur', 'Buram', '#b9b4cc'], ['pattern', 'Pola', 'repeating-linear-gradient(90deg,#ddd 0 1px,#f5f5f5 1px 14px)'], ['image', 'Gambar', '#d6d3d1']] as const).map(([id, label, bg]) => <Tile key={id} label={label} bg={bg} on={(p.wallpaper ?? 'template') === id} onClick={() => set({ wallpaper: id })} />)}</div>
+            {p.wallpaper === 'pattern' && <div className="flex gap-2">{(['grid', 'dots', 'stripes'] as const).map((x) => <button key={x} aria-pressed={p.pattern === x} className={`${gray} ${p.pattern === x ? 'ring-2 ring-black' : ''}`} onClick={() => set({ pattern: x })}>{{ grid: 'Kotak', dots: 'Titik', stripes: 'Garis' }[x]}</button>)}</div>}
+            {p.wallpaper === 'image' && <input type="file" accept="image/*" aria-label="Gambar wallpaper" className={input} onChange={(e) => pick(e, 640, 1.8, (wallImage) => set({ wallImage }))} />}
+            {colors}</>}
+          {tool === 'teks' && <>
+            <label>Nama<input className={input} maxLength={60} value={p.name} onChange={(e) => set({ name: e.target.value })} /></label>
+            <label>Bio<textarea className={input} maxLength={200} value={p.bio} onChange={(e) => set({ bio: e.target.value })} /></label>
+            <label>Font<select className={input} value={p.font} onChange={(e) => set({ font: e.target.value })}>{['Poppins', 'Inter', 'Playfair Display', 'Space Grotesk'].map((x) => <option key={x}>{x}</option>)}</select></label></>}
+          {tool === 'tombol' && <div className="flex gap-3 overflow-x-auto p-1">{(['pill', 'round', 'square', 'outline'] as const).map((s) => <Tile key={s} label={{ pill: 'Pil', round: 'Bulat', square: 'Kotak', outline: 'Garis' }[s]} on={(p.shape ?? 'pill') === s} onClick={() => set({ shape: s })}><span className={`h-6 w-14 ${s === 'outline' ? 'rounded-full border-2 border-black' : 'bg-black'} ${s === 'pill' ? 'rounded-full' : s === 'round' ? 'rounded-lg' : ''}`} /></Tile>)}</div>}
+          {tool === 'warna' && colors}
+          {tool === 'footer' && <label><input type="checkbox" disabled={!p.pro} checked={!(p.pro && p.hideBrand)} onChange={(e) => set({ hideBrand: !e.target.checked })} /> Footer Nàrysite {!p.pro && '(matikan dengan Pro)'}</label>}
+        </section>
+      )}
+      <nav aria-label="Alat desain" className="fixed inset-x-0 bottom-0 z-30 flex justify-start gap-1 overflow-x-auto border-t bg-white p-2 sm:justify-center">
+        {TOOLS.map(([id, label, Icon]) => <button key={id} onClick={() => setTool(id)} className="grid w-16 shrink-0 justify-items-center gap-1 text-[11px]"><span className="rounded-xl bg-[#f1f0ee] p-3"><Icon size={20} /></span>{label}</button>)}
+      </nav>
+    </main>
+  );
+
+  const clicks = Object.entries(stats).reduce((a, [k, n]) => (k === 'view' ? a : a + n), 0);
+  const upgrade = !p.pro && (import.meta.env.VITE_ADMIN_WA
+    ? <a className={gray} target="_blank" rel="noopener noreferrer" href={`https://wa.me/${import.meta.env.VITE_ADMIN_WA}?text=${encodeURIComponent(`Halo, saya mau Pro Nàrysite untuk username ${p.username}`)}`}>Aktifkan Pro</a>
+    : <span className="text-xs">Pro: hubungi admin</span>);
+  const summary = <div className="grid grid-cols-3 gap-2 text-center">{[['Kunjungan', stats.view ?? 0], ['Klik', clicks], ['Rasio klik', `${stats.view ? Math.round((clicks / stats.view) * 100) : 0}%`]].map(([k, v]) => <div key={k} className={box}><b className="text-xl">{v}</b><p className="text-xs">{k}</p></div>)}</div>;
 
   return (
-    <main className="mx-auto grid max-w-5xl gap-4 p-3 lg:grid-cols-2">
-      <section className="grid content-start gap-4">
-        <div className="glass flex flex-wrap gap-2 p-4 text-sm">
-          <button className="btn glass" onClick={copy}><Copy size={16} />Salin link</button>
-          <button className="btn glass" onClick={() => share(p.username)}><Share2 size={16} />Bagikan</button>
-          <button className="btn glass" onClick={() => downloadQr(p.username)}>Unduh QR</button>
-          <button className="btn glass" onClick={() => exportEmails(user.uid).catch(() => setMsg('Gagal ekspor. Cek Firestore Rules.'))}>Ekspor email</button>
-          <label className="w-full"><input type="checkbox" checked={!!p.collect} onChange={(e) => set({ collect: e.target.checked })} /> Tampilkan form kumpulkan email (lalu Simpan)</label>
-          <button className="btn glass" onClick={() => signOut(auth!)}><LogOut size={16} />Logout</button>
-        </div>
-        <div className="glass grid gap-2 p-5 text-sm">
-          <h2 className="text-base font-bold">{p.pro ? 'Paket Pro aktif' : 'Paket Gratis'}</h2>
-          <p>{stats.view ?? 0} kunjungan, {Object.entries(stats).reduce((a, [k, n]) => (k === 'view' ? a : a + n), 0)} klik</p>
-          {!p.pro && <><p>Pro membuka 5 template tambahan, jadwal dan sorot link, statistik per link, serta tanpa branding.</p>
-            {import.meta.env.VITE_ADMIN_WA
-              ? <a className="btn primary" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${import.meta.env.VITE_ADMIN_WA}?text=${encodeURIComponent(`Halo, saya mau Pro Nàrysite untuk username ${p.username}`)}`}>Upgrade ke Pro</a>
-              : <p>Hubungi admin untuk upgrade.</p>}</>}
-        </div>
-        <div className="glass grid gap-3 p-5">
-          <h2 className="font-bold">Profil</h2>
-          <label className="text-sm">Foto profil<input type="file" accept="image/*" className="field" onChange={upload} /></label>
-          <label className="text-sm">Nama<input className="field" maxLength={60} value={p.name} onChange={(e) => set({ name: e.target.value })} /></label>
-          <label className="text-sm">Username<input className="field" maxLength={20} value={name} onChange={(e) => { setName(e.target.value.toLowerCase()); set({}); }} /></label>
-          <label className="text-sm">Bio<textarea className="field" maxLength={200} value={p.bio} onChange={(e) => set({ bio: e.target.value })} /></label>
-        </div>
-        <div className="glass grid gap-3 p-5">
-          <h2 className="font-bold">Link</h2>
+    <main className="min-h-screen bg-[#fafaf8] pb-28 text-[#111]">
+      <div className="mx-auto grid max-w-lg gap-4 p-4">
+        <header className="flex items-center gap-2">
+          {p.photo ? <img src={p.photo} alt="" className="size-10 rounded-full" /> : <UserIcon />}
+          <span className="mr-auto">{upgrade}</span>
+          <button aria-label="Bagikan" className={gray} onClick={() => share(p.username)}><Share2 size={18} /></button>{publish}
+        </header>
+        <p role="status" className="text-center text-xs">{msg}</p>
+
+        {tab === 'link' && <>
+          <div><h1 className="text-3xl font-bold">{p.name}</h1><a className="break-all text-sm" href={`/${p.username}`} target="_blank">{location.host}/{p.username}</a></div>
+          <div className="flex gap-2"><button className={gray} onClick={() => add('header')}><LayoutGrid size={16} />Tambah koleksi</button><button className="btn flex-1 bg-black text-sm text-white" onClick={() => add('link')}><Plus size={16} />Tambah</button></div>
           {p.links.map((l, i) => (
-            <div key={l.id} className="grid gap-2 rounded-2xl bg-white/50 p-3">
-              <select className="field" aria-label="Jenis blok" value={l.type ?? 'link'} onChange={(e) => setLink(l.id, { type: e.target.value as LinkItem['type'] })}>{Object.entries(TYPES).map(([k, [label]]) => <option key={k} value={k}>{label}</option>)}</select>
-              <input className="field" placeholder="Judul" value={l.title} onChange={(e) => setLink(l.id, { title: e.target.value })} />
-              {l.type !== 'header' && <input className="field" placeholder={TYPES[l.type ?? 'link'][1]} value={l.url} onChange={(e) => setLink(l.id, { url: e.target.value })} />}
-              {l.type === 'event' && <input type="date" aria-label="Tanggal acara" className="field" value={l.date ?? ''} onChange={(e) => setLink(l.id, { date: e.target.value })} />}
-              {(!l.type || l.type === 'link') && <div className="flex gap-4 text-sm"><label><input type="checkbox" checked={!!l.sensitive} onChange={(e) => setLink(l.id, { sensitive: e.target.checked })} /> Sensitif</label><label><input type="checkbox" checked={!!l.redirect} onChange={(e) => setLink(l.id, { redirect: e.target.checked })} /> Redirect ke sini</label></div>}
-              {p.pro && <div className="grid gap-1 text-sm">
-                <label><input type="checkbox" checked={!!l.featured} onChange={(e) => setLink(l.id, { featured: e.target.checked })} /> Sorot link</label>
-                <label>Mulai tampil<input type="datetime-local" className="field" value={l.start ?? ''} onChange={(e) => setLink(l.id, { start: e.target.value })} /></label>
-                <label>Berhenti tampil<input type="datetime-local" className="field" value={l.end ?? ''} onChange={(e) => setLink(l.id, { end: e.target.value })} /></label>
-                <span>{stats[l.id] ?? 0} klik</span>
-              </div>}
-              <div className="flex items-center justify-end">
-                <label className="mr-auto text-sm"><input type="checkbox" checked={!l.hidden} onChange={(e) => setLink(l.id, { hidden: !e.target.checked })} /> Tampilkan</label>
-                <button className="btn" aria-label="Naikkan" disabled={!i} onClick={() => move(i, -1)}><ArrowUp size={18} /></button>
-                <button className="btn" aria-label="Turunkan" disabled={i === p.links.length - 1} onClick={() => move(i, 1)}><ArrowDown size={18} /></button>
-                <button className="btn" aria-label="Hapus" onClick={() => set({ links: p.links.filter((x) => x.id !== l.id) })}><Trash2 size={18} /></button>
+            <div key={l.id} className={`${box} grid gap-2`}>
+              <div className="flex items-center gap-3">
+                {l.thumb ? <img src={l.thumb} alt="" className="size-11 rounded-xl object-cover" /> : <span className="size-11 shrink-0 rounded-xl bg-[#f1f0ee]" />}
+                <button className="min-w-0 flex-1 text-left" aria-expanded={open === l.id} onClick={() => setOpen(open === l.id ? '' : l.id)}><b className="block truncate">{l.title || 'Tanpa judul'}</b><small>{stats[l.id] ?? 0} klik, ketuk untuk edit</small></button>
+                <input type="checkbox" role="switch" aria-label="Tampilkan" className="size-5 accent-green-600" checked={!l.hidden} onChange={(e) => setLink(l.id, { hidden: !e.target.checked })} />
               </div>
+              {open === l.id && <>
+                <select className={input} aria-label="Jenis" value={l.type ?? 'link'} onChange={(e) => setLink(l.id, { type: e.target.value as LinkItem['type'] })}>{Object.entries(TYPES).map(([k, [label]]) => <option key={k} value={k}>{label}</option>)}</select>
+                <input className={input} placeholder="Judul" value={l.title} onChange={(e) => setLink(l.id, { title: e.target.value })} />
+                {l.type !== 'header' && <input className={input} placeholder={TYPES[l.type ?? 'link'][1]} value={l.url} onChange={(e) => setLink(l.id, { url: e.target.value })} />}
+                {l.type === 'event' && <input type="date" aria-label="Tanggal" className={input} value={l.date ?? ''} onChange={(e) => setLink(l.id, { date: e.target.value })} />}
+                {(!l.type || l.type === 'link') && <div className="flex flex-wrap gap-3 text-sm">
+                  <input type="file" accept="image/*" aria-label="Gambar link" className={input} onChange={(e) => pick(e, 320, 0.56, (thumb) => setLink(l.id, { thumb }))} />
+                  {([['big', 'Kartu besar'], ['sensitive', 'Sensitif'], ['redirect', 'Redirect']] as const).map(([k, label]) => <label key={k}><input type="checkbox" checked={!!l[k]} onChange={(e) => setLink(l.id, { [k]: e.target.checked })} /> {label}</label>)}
+                  {l.thumb && <button className="underline" onClick={() => setLink(l.id, { thumb: '', big: false })}>Hapus gambar</button>}
+                </div>}
+                {p.pro && <div className="grid gap-2 text-sm"><label><input type="checkbox" checked={!!l.featured} onChange={(e) => setLink(l.id, { featured: e.target.checked })} /> Sorot link</label>
+                  {(['start', 'end'] as const).map((k) => <label key={k}>{k === 'start' ? 'Mulai tampil' : 'Berhenti tampil'}<input type="datetime-local" className={input} value={l[k] ?? ''} onChange={(e) => setLink(l.id, { [k]: e.target.value })} /></label>)}</div>}
+                <div className="flex justify-end gap-2">
+                  <button className={gray} aria-label="Naikkan" disabled={!i} onClick={() => move(i, -1)}><ArrowUp size={16} /></button>
+                  <button className={gray} aria-label="Turunkan" disabled={i === p.links.length - 1} onClick={() => move(i, 1)}><ArrowDown size={16} /></button>
+                  <button className={gray} aria-label="Hapus" onClick={() => set({ links: p.links.filter((x) => x.id !== l.id) })}><Trash2 size={16} /></button>
+                </div>
+              </>}
             </div>
           ))}
-          <button className="btn glass" disabled={p.links.length >= 30} onClick={() => set({ links: [...p.links, { id: crypto.randomUUID(), title: '', url: '' }] })}><Plus size={18} />Tambah link</button>
-        </div>
-        <div className="glass grid gap-2 p-5">
-          <h2 className="font-bold">Media sosial (URL lengkap)</h2>
-          {(Object.keys(SOCIALS) as SocialKey[]).map((k) => { const [label, Icon, color] = SOCIALS[k]; return <label key={k} className="flex items-center gap-3"><Icon color={color} size={22} /><input className="field" placeholder={label} aria-label={label} value={p.socials[k] ?? ''} onChange={(e) => set({ socials: { ...p.socials, [k]: e.target.value } })} /></label>; })}
-        </div>
-        <div className="glass grid gap-3 p-5 text-sm">
-          <h2 className="text-base font-bold">Tampilan</h2>
-          <div className="grid grid-cols-4 gap-2">
-            {TEMPLATES.map((t) => <button key={t.id} disabled={t.pro && !p.pro} aria-pressed={p.theme === t.id} onClick={() => set({ theme: t.id, button: t.button, font: t.font, shape: t.shape })} className={`grid gap-1 text-center text-xs disabled:opacity-50 ${p.theme === t.id ? 'font-bold' : ''}`}>
-              <span className={`flex h-20 items-end rounded-xl p-2 ${p.theme === t.id ? 'ring-4 ring-[#6d5dfc]' : 'ring-1 ring-black/10'}`} style={{ background: t.bg }}><span className="h-3 w-full rounded-full" style={{ background: t.button }} /></span>{t.label}{t.pro ? ' (Pro)' : ''}</button>)}
-          </div>
-          <label>Bentuk tombol<select className="field" value={p.shape ?? 'pill'} onChange={(e) => set({ shape: e.target.value as Profile['shape'] })}><option value="pill">Pil</option><option value="round">Membulat</option><option value="square">Kotak</option><option value="outline">Garis</option></select></label>
-          <label><input type="checkbox" disabled={!p.pro} checked={!!p.hideBrand} onChange={(e) => set({ hideBrand: e.target.checked })} /> Sembunyikan branding Nàrysite (Pro)</label>
-          <label className="flex justify-between">Warna background<input type="color" value={p.bg} onChange={(e) => set({ bg: e.target.value, theme: 'custom' })} /></label>
-          <label className="flex justify-between">Warna tombol<input type="color" value={p.button} onChange={(e) => set({ button: e.target.value })} /></label>
-          <label>Font<select className="field" value={p.font} onChange={(e) => set({ font: e.target.value })}>{['Poppins', 'Inter', 'Playfair Display', 'Space Grotesk'].map((x) => <option key={x}>{x}</option>)}</select></label>
-        </div>
-        <div className="glass sticky bottom-2 z-10 flex items-center justify-between gap-3 p-3">
-          <p role="status" className="text-sm">{msg}</p><button className="btn primary" onClick={save}>Simpan</button>
-        </div>
-      </section>
-      <aside className="lg:sticky lg:top-20 lg:self-start"><h2 className="mb-2 font-bold">Live preview</h2><ProfileView p={p} /></aside>
+          <details className={box}><summary className="font-medium">Profil dan ikon sosmed</summary>
+            <div className="mt-3 grid gap-2 text-sm">{photo}
+              <label>Username<input className={input} maxLength={20} value={name} onChange={(e) => { setName(e.target.value.toLowerCase()); set({}); }} /></label>
+              {(Object.keys(SOCIALS) as SocialKey[]).map((k) => { const [label, Icon, color] = SOCIALS[k]; return <label key={k} className="flex items-center gap-3"><Icon color={color} size={22} /><input className={input} placeholder={`URL ${label}`} aria-label={label} value={p.socials[k] ?? ''} onChange={(e) => set({ socials: { ...p.socials, [k]: e.target.value } })} /></label>; })}
+            </div>
+          </details>
+        </>}
+
+        {tab === 'audiens' && <><h1 className="text-2xl font-bold">Audiens</h1>
+          <div className={`${box} grid gap-3 text-sm`}><label><input type="checkbox" checked={!!p.collect} onChange={(e) => set({ collect: e.target.checked })} /> Form kumpulkan email (lalu Publikasikan)</label>
+            <button className={gray} onClick={() => exportEmails(user.uid).catch(() => setMsg('Gagal ekspor.'))}><Download size={16} />Ekspor kontak</button></div></>}
+
+        {tab === 'statistik' && <><h1 className="text-2xl font-bold">Analitik</h1>{summary}
+          {p.pro ? p.links.map((l) => <div key={l.id} className={`${box} flex justify-between gap-3`}><span className="truncate">{l.title}</span><b>{stats[l.id] ?? 0}</b></div>) : <p className="text-sm">Klik per link tersedia di Pro.</p>}</>}
+
+        {tab === 'lainnya' && <><h1 className="text-2xl font-bold">Lainnya</h1>
+          <details className={box}><summary className="flex gap-3"><Contact />Kartu nama<ChevronRight className="ml-auto" /></summary><div className="mt-3"><Card name={p.name} username={p.username} /></div></details>
+          <button className={`${box} flex gap-3`} onClick={() => downloadQr(p.username)}><QrCode />Unduh kode QR</button>
+          <button className={`${box} flex gap-3`} onClick={() => signOut(auth!)}><LogOut />Keluar</button></>}
+      </div>
+      <nav aria-label="Menu" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-white py-2 text-[11px]">
+        {([['link', 'Halamanku', LayoutGrid], ['desain', 'Desain', Palette], ['audiens', 'Audiens', Users], ['statistik', 'Analitik', BarChart3], ['lainnya', 'Lainnya', Menu]] as const).map(([id, label, Icon]) => <button key={id} aria-current={tab === id} onClick={() => setTab(id)} className={`grid justify-items-center gap-1 ${tab === id ? 'text-[#7c3aed]' : ''}`}><Icon size={22} />{label}</button>)}
+      </nav>
     </main>
   );
 }

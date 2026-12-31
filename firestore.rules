@@ -7,11 +7,12 @@ service cloud.firestore {
       allow get: if true;
       allow update: if request.auth.uid == uid
         && request.resource.data.username == resource.data.username
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','bio','photo','links','socials','theme','bg','button','font','shape','hideBrand','collect'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','bio','photo','links','socials','theme','bg','button','font','shape','hideBrand','collect','header','wallpaper','pattern','wallImage'])
         && request.resource.data.name.size() <= 60
         && request.resource.data.bio.size() <= 200
         && request.resource.data.photo.size() <= 200000
-        && request.resource.data.links.size() <= 30;
+        && request.resource.data.links.size() <= 30
+        && request.resource.data.get('wallImage', '').size() <= 300000;
     }
     match /stats/{uid}/items/{item} {
       allow read: if request.auth.uid == uid;
