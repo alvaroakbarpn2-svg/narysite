@@ -21,7 +21,16 @@ export const TEMPLATES: Template[] = [
   { id: 'gacha', label: 'Kartu Bintang', bg: 'radial-gradient(#fff9 1px,transparent 2px) 0 0/34px 34px,linear-gradient(170deg,#241352,#6d2a8c 60%,#e8799f)', button: '#ffd84d', font: 'Bebas Neue', shape: 'round', dark: true, grid: true, hero: true, pro: true },
   { id: 'panggung', label: 'Panggung', bg: 'conic-gradient(from 160deg at 50% -10%,transparent,#ff4fd855,transparent 12%,#4fd8ff55,transparent 24%),#120a26', button: '#ff4fbf', font: 'Bebas Neue', shape: 'round', dark: true, grid: true, hero: true, pro: true },
   { id: 'pahlawan', label: 'Aksi Merah', bg: 'linear-gradient(115deg,transparent 60%,#e11d48 60% 66%,transparent 66%),#0d0d0f', button: '#e11d48', font: 'Bebas Neue', shape: 'square', dark: true, grid: true, hero: true, pro: true },
-  { id: 'momo', label: 'Anime Momo', bg: 'radial-gradient(#fff 2px,transparent 3px) 0 0/30px 30px,linear-gradient(170deg,#ffd1e3,#e3d4ff)', button: '#e0488a', font: 'Poppins', shape: 'pill', art: '/chara/momo.svg' },
-  { id: 'sorachan', label: 'Anime Sora', bg: 'radial-gradient(at 80% 15%,#fff8,transparent 35%),linear-gradient(180deg,#8fd3ff,#e8f6ff)', button: '#1e2a55', font: 'Poppins', shape: 'round', grid: true, art: '/chara/sora.svg', pro: true },
-  { id: 'kuroneko', label: 'Anime Kuro', bg: 'radial-gradient(#ffd84d 1px,transparent 2px) 0 0/42px 42px,linear-gradient(180deg,#120c2e,#3b1d5e)', button: '#ffc83d', font: 'Bebas Neue', shape: 'round', dark: true, grid: true, art: '/chara/kuro.svg', pro: true },
+  { id: 'peraknight', label: 'Perak Malam', bg: 'radial-gradient(at 50% 0,#4c2a86,transparent 60%),#0d0a1f', button: '#8ab4ff', font: 'Cinzel', shape: 'square', grid: true, dark: true, pro: true, art: '/chara/perak.webp' },
+  { id: 'peraksakura', label: 'Perak Sakura', bg: 'linear-gradient(175deg,#3a1c46,#b4577f 65%,#f3b6cc)', button: '#ffd9e8', font: 'Cinzel', shape: 'square', grid: true, dark: true, pro: false, art: '/chara/perak.webp' },
+  { id: 'birukampus', label: 'Biru Kampus', bg: 'radial-gradient(#3b82f622 2px,transparent 3px) 0 0/26px 26px,linear-gradient(#f2f8ff,#cfe3ff)', button: '#2563eb', font: 'Cinzel', shape: 'square', grid: true, dark: false, pro: false, art: '/chara/biru.webp' },
+  { id: 'biruroyal', label: 'Biru Royal', bg: 'radial-gradient(at 50% 10%,#1d4ed8,transparent 55%),#070b1c', button: '#f2c75c', font: 'Cinzel', shape: 'square', grid: true, dark: true, pro: true, art: '/chara/biru.webp' },
 ];
+
+export type Level = 'none' | 'basic' | 'full';
+export const ANIM: Record<string, [Level, string]> = {
+  snow: ['none', ''], elegan: ['none', ''], garis: ['none', ''], mono: ['none', ''], paper: ['none', ''],
+  aurora: ['basic', 'rise'], sakura: ['basic', 'fade'], ocean: ['basic', 'slide'], soft: ['basic', 'pop'], clay: ['basic', 'bounce'], piksel: ['basic', 'step'], brutal: ['basic', 'slide'], emas: ['basic', 'fade'], birukampus: ['basic', 'rise'],
+  liquid: ['full', 'bubbles'], night: ['full', 'stars'], sunset: ['full', 'sparks'], neon: ['full', 'scan'], glitch: ['full', 'sparks'], gacha: ['full', 'stars'], panggung: ['full', 'sparks'], pahlawan: ['full', 'sparks'], peraknight: ['full', 'stars'], peraksakura: ['full', 'petals'], biruroyal: ['full', 'sparks'],
+};
+export const LEVEL_LABEL: Record<Level, string> = { none: 'Tanpa animasi', basic: 'Animasi', full: 'Full animasi' };
