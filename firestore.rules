@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /usernames/{name} { allow get: if true; }
+    match /users/{uid} { allow read: if request.auth.uid == uid; }
+    match /profiles/{uid} {
+      allow get: if true;
+      allow update: if request.auth.uid == uid
+        && request.resource.data.username == resource.data.username
+        && request.resource.data.keys().hasOnly(['username','name','bio','photo','links','socials','theme','bg','button','font'])
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.bio.size() <= 200
+        && request.resource.data.photo.size() <= 200000
+        && request.resource.data.links.size() <= 30;
+    }
+    // codes dan limits hanya bisa diakses server (Admin SDK).
+  }
+}
